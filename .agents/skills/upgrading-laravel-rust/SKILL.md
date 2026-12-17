@@ -62,7 +62,7 @@ Read `<docs>/upgrade.md` in full. Always read it *after* bumping `Cargo.toml` an
 3. For each item in a section:
    - Search the application (`src/`, `database/`, `tests/`, `Cargo.toml`) using the item's search patterns.
    - Apply the migration wherever the codebase uses the changed API. Skip items that do not apply to this application.
-   - Review any behavioral or default changes (such as config or middleware defaults) against `src/app.rs`, `src/config/`, `.env` / `.env.example`, and production settings, and call out anything the user should double-check in deployment environments.
+   - Review any behavioral or default changes (such as config defaults) against `src/app.rs`, `src/config/`, `.env` / `.env.example`, and production settings, and call out anything the user should double-check in deployment environments.
    - Consult the relevant guide in `<docs>/` if you need full signature or behavior details for a migrated API.
 4. Check `.agents/skills/` in this repository for any skill examples that reference changed APIs and update them to stay in sync.
 
@@ -74,7 +74,7 @@ Run formatting, Clippy, tests, and a quick CLI smoke check:
 cargo fmt
 cargo clippy --all-targets
 cargo test
-cargo run -- route:list
+cargo run -- list
 ```
 
 Fix any remaining compilation errors, Clippy warnings, or failing tests caused by the upgrade until everything passes cleanly.

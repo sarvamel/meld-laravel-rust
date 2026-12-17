@@ -1,38 +1,126 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Meld
 
-## About Laravel
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.svg">
+    <img src="assets/logo-lockup.svg" alt="Meld" width="420">
+  </picture>
+</p>
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel"></a></p>
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+Meld is a Laravel for Rust application template for console and worker workloads. It is a fork of
+the `laravel/rust` skeleton with the web specialization removed: no HTTP routes, no Inertia or
+frontend build, no session auth, and no server entry point. What remains is the application
+foundation for command-line programs: configuration, database migrations and models, cache, queues,
+events and listeners, scheduled tasks, and console commands.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The binary always requires an explicit command. Running it without a command, or with `serve`,
+exits with an error instead of starting an HTTP server.
 
-## Learning Laravel
+Documentation: [Introduction](docs/introduction.md) · [Installation](docs/installation.md) ·
+[Usage](docs/usage.md) · [Releasing](docs/releasing.md) ·
+[Master Build Specification](MASTER_BUILD_SPECIFICATION.md)
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+## What Meld owns and does not own
 
-## Contributing
+Meld owns the application foundation described above: configuration, migrations, the example
+console command and schedule, the example model and seeder, events and listeners, and the test
+harness. Meld does not own any domain feature. Domain rules, tables, and commands belong to the
+application derived from this template, and that application's own build specification records
+them.
 
-We welcome bug reports and feature ideas as [issues](https://github.com/laravel/rust/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Laravel team approves an issue, an agent makes the change and opens the pull request. To learn what makes a good issue and what happens after you open one, check out the [contribution guide](CONTRIBUTING.md).
+## Stack
 
-## Code of Conduct
+| Layer | Choice |
+| --- | --- |
+| Framework | `laravel-rust` 0.4 with the `database-sqlite`, `redis`, and `sqs` features |
+| Language | Rust, edition 2024, MSRV 1.99 |
+| Database | SQLite by default, at `storage/app/database.sqlite` |
+| Runtime | mimalloc allocator and `tracing` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+There is no frontend tooling in this template: no Node.js install, no Vite build, and no `npm`
+scripts.
 
-## Security Vulnerabilities
+## Requirements
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+- Rust 1.99 or newer.
+- The `laravel` CLI is optional. App commands also run as `cargo run -- <command>`.
+
+## Quick start
+
+```sh
+cp .env.example .env
+cargo run -- key:generate
+cargo run -- migrate
+cargo run -- list
+cargo run -- inspire
+```
+
+Publish a queue worker with `cargo run -- queue:work`, and inspect the schedule with
+`cargo run -- schedule:list`. The hourly `inspire` task in `src/console/mod.rs` is the schedule
+exemplar: copy its shape for real recurring work, and run the scheduler from your deployment
+supervisor (for example, a timer that invokes the binary's schedule command on the host).
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `cargo run -- list` | List every registered command |
+| `cargo run -- migrate` | Run database migrations |
+| `cargo run -- queue:work` | Process queued jobs |
+| `cargo run -- inspire` | Print an inspiring quote (exemplar command) |
+| `cargo test` | Rust test suite |
+| `cargo clippy --all-targets -- -D warnings` | Clippy with warnings as errors |
+| `cargo fmt` / `cargo fmt --check` | Format / verify formatting |
+
+CI runs the Rust checks only: formatting, Clippy, and `cargo test`
+(`.github/workflows/ci.yml`).
+
+## Project layout
+
+```text
+src/
+  app.rs                application configuration, migrations, and schema
+  main.rs               binary entry point (requires a command, rejects `serve`)
+  console/              commands and schedule (inspire)
+  models/               models and factories (User)
+  config/               database and service configuration
+  events/, listeners/   application events and listeners
+  testing.rs            test application setup
+database/
+  migrations/           users, cache, and queue tables
+  seeders/              default seeder (test user)
+tests/                  foundation tests (console command, model factory)
+storage/
+  app/                  SQLite database file
+  logs/                 log output
+```
+
+## Configuration
+
+`.env.example` documents every variable. The defaults use SQLite with database-backed cache and
+queues:
+
+```dotenv
+APP_NAME=Meld
+DB_CONNECTION=sqlite
+DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc&journal_mode=wal&synchronous=normal
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+```
+
+Redis, SQS, Resend, Telnyx, Slack, and AWS values are optional; the default mail and SMS drivers
+write to the log. Git ignores `.env`, `target`, and log files.
+
+## Tests
+
+- `tests/foundation.rs` checks that the `inspire` command runs successfully through
+  `app.command(...)` and that the `User` factory creates a record.
+
+Run `cargo test`. The test application refreshes the database and switches the queue, cache, and
+workflow stores to in-memory drivers (`src/testing.rs`).
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT. See `LICENSE.md`.
