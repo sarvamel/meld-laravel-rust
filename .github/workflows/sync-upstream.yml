@@ -1,0 +1,52 @@
+# Sync this fork with laravel/rust (branch 0.x) every day.
+#
+# Template note: projects generated from this template should delete this
+# file (and its schedule) unless they also want to track the skeleton.
+name: Sync upstream
+
+on:
+    schedule:
+        - cron: "23 3 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: sync-upstream
+    cancel-in-progress: false
+
+jobs:
+    sync:
+        name: Merge upstream 0.x
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: 0.x
+                  fetch-depth: 0
+
+            - name: Configure committer
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            - name: Fetch upstream
+              run: |
+                  git remote add upstream https://github.com/laravel/rust.git
+                  git fetch upstream 0.x
+
+            - name: Merge upstream when it has moved
+              id: merge
+              run: |
+                  if git merge-base --is-ancestor upstream/0.x HEAD; then
+                      echo "already up to date with laravel/rust 0.x"
+                      echo "merged=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  git merge --no-edit upstream/0.x
+                  echo "merged=true" >> "$GITHUB_OUTPUT"
+
+            - name: Push merged branch
+              if: steps.merge.outputs.merged == 'true'
+              run: git push origin HEAD:0.x
