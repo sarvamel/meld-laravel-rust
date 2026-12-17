@@ -1,11 +1,11 @@
-# Meld
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-meld-laravel-dark.svg">
     <img src="assets/logo-meld-laravel.svg" alt="Meld — Laravel for Rust" width="520">
   </picture>
 </p>
+
+# About Meld
 
 Meld is a Laravel for Rust application template for console and worker workloads. It is a fork of
 the `laravel/rust` skeleton with the web specialization removed: no HTTP routes, no Inertia or
