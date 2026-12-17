@@ -5,6 +5,10 @@ that run without a web specialization: console commands, scheduled tasks, queue 
 and listeners, and domain models over a database. It is a fork of the official `laravel/rust`
 skeleton with every web component removed.
 
+Think of Meld as Laravel after someone melted it down and let some of it spill. The web parts ran
+off first. What stayed in the pot works without a browser: commands, queues, schedules, events,
+and jobs. If you came here to build a website, put the pot back and use Laravel itself.
+
 The binary always requires an explicit command. Running it without a command, or with `serve`,
 exits with an error instead of starting an HTTP server. There are no routes, no pages, no session
 auth, and no frontend build in this template.
