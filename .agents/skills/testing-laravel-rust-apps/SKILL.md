@@ -1,79 +1,43 @@
 ---
 name: testing-laravel-rust-apps
-description: Writes straightforward, high-signal tests for Laravel for Rust applications using HTTP feature tests, subsystem fakes, and direct tests for jobs, listeners, and scheduled logic. Use when adding or updating tests under tests/.
+description: Writes straightforward, high-signal tests for Laravel for Rust applications using console command tests, subsystem fakes, and direct tests for jobs, listeners, and scheduled logic. Use when adding or updating tests under tests/.
 ---
 
 # Testing Laravel for Rust Applications
 
-Consult `<docs>/testing.md` (found via `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`) and the `# Testing` section of any subsystem guide (`queues.md`, `mail.md`, `events.md`, `notifications.md`, `http-client.md`, `filesystem.md`) for exact assertion methods.
+Meld has no HTTP layer, so tests never send requests. Command behavior is tested
+through `app.command(...)`, and jobs, listeners, and scheduled logic are tested
+directly.
+
+Consult `<docs>/testing.md` (found via `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`) and the `# Testing` section of any subsystem guide (`queues.md`, `mail.md`, `events.md`, `notifications.md`, `filesystem.md`) for exact assertion methods.
 
 ## Core Testing Philosophy
 
-- Test your application, never the framework. Assume routing, built-in validation rules, middleware plumbing, queue workers, and `schedule:run` work—do not write tests that manually invoke `schedule:run` or verify framework internals.
-- Lead with straightforward HTTP feature tests. Send real requests through `app.get`, `app.post`, `app.put`, `app.patch`, and `app.delete`, fake side-effect subsystems, and assert the response, database state, and dispatched work.
+- Test your application, never the framework. Assume built-in validation rules, queue workers, and `schedule:run` work—do not write tests that manually invoke `schedule:run` or verify framework internals.
+- Lead with console command tests. Execute real commands through `app.command(...)`, fake side-effect subsystems, and assert the exit status, output, database state, and dispatched work.
 - Test jobs, listeners, and scheduled logic directly in their own test files. Organize scheduled tasks so the underlying job or function can be called directly in a dedicated test file rather than through the scheduler.
 - Test observable behavior with the real test database (never mock the query builder) and framework fakes. Create test records inline with named factory states (e.g., `User::factory().unverified().create()`), and prefer real tests over throwaway verification scripts.
 
-### Endpoint Coverage Checklist
+## 1. Console Command Tests
 
-For each endpoint you add or change, cover the applicable boundaries:
-
-- Unauthenticated request (redirects to login for web routes; `401` for API routes).
-- Unauthorized or cross-tenant request (`403`, or `404` when another tenant must not learn a record exists).
-- Invalid input (assert the validation error on the expected field).
-- Valid happy path (assert both the response/redirect and persisted DB state / dispatched side effects).
-
-## 1. Feature Tests (HTTP)
-
-Put feature tests in `tests/` organized by resource (e.g., `tests/posts.rs`, `tests/published_posts.rs`). Use `laravel::testing::prelude::*` and `#[laravel::test]`.
+Put command tests in `tests/` organized by command or feature. Use `laravel::testing::prelude::*` and `#[laravel::test]`.
 
 Each test gets an isolated `Application` and (with `refresh_database()` in `src/testing.rs`) an isolated database that rolls back automatically.
 
 ```rust
-use app::http::handlers::posts;
-use app::jobs::ProcessPost;
-use app::mail::PostPublished;
-use app::models::{Post, User};
-use laravel::{mail, queue};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn users_can_create_a_post(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    let queue = queue::fake();
-    let mail = mail::fake();
-
-    let response = app.post("/posts")
-        .acting_as(&user)
-        .form([
-            ("title", "Hello World"),
-            ("body", "First post body."),
-        ])
-        .await;
-
-    let post = Post::query()
-        .filter(Post::title.eq("Hello World"))
-        .first_or_fail()
-        .await?;
-
-    assert_eq!(post.user_id, user.id);
-    response.assert_redirect_to_route(posts::show, &post);
-
-    queue.assert_pushed_where::<ProcessPost>(|job| job.post.id == post.id);
-    mail.assert_queued_to::<PostPublished>(&user.email);
-
-    Ok(())
+async fn the_inspire_command_runs(app: Application) {
+    app.command("inspire").await.assert_successful();
 }
 ```
 
-### Request Helpers
+Call `app.command(...)` to execute a console command with its arguments, capture its output, and assert on both the exit status and output streams. Status messages write to stderr, so verify them with `assert_error_output_contains`; verify stdout output (from `line` and tables) with `assert_output_contains`. You may also assert absence with `assert_output_missing`, `assert_error_output_missing`, and `assert_no_output`.
 
-- Route URLs: `route!(posts::show, &post)?` builds a URL. Use `.assert_redirect_to_route(posts::show, &post)` to check a redirect.
-- Web / Inertia forms: `.form([("key", "value")])` (validation failures redirect back with session errors).
-- JSON APIs: `.json(json!({ ... }))` (sets `Accept: application/json`).
-- Auth: `.acting_as(&user)` for session auth; `.token("...")` for bearer tokens.
-- Inertia assertions: `.assert_inertia().component("Posts/Index").has("posts")` (see `<docs>/inertia.md#testing-pages`).
-- Database assertions: `app.assert_database_has`, `assert_database_missing`, `assert_database_count`, `assert_model_exists`, `assert_model_missing`, or query the model directly and use `assert_eq!`.
+To simulate interactive user input, chain `expects_question`, `expects_confirmation`, or other `expects_` helpers before awaiting the command.
+
+Database assertions: `app.assert_database_has`, `assert_database_missing`, `assert_database_count`, `assert_model_exists`, `assert_model_missing`, or query the model directly and use `assert_eq!`.
 
 ## 2. Database, Factories & Seeders
 
@@ -92,13 +56,11 @@ Always bind the fake handle to a named variable—never `let _ = mail::fake();`,
 | Mail | `let mail = mail::fake();` |
 | Notifications | `let notifications = notification::fake();` |
 | Events | `let events = event::fake();` |
-| HTTP client | `let http = client::fake();` |
 | File storage | `let disk = storage::fake("public")?;` |
-| Broadcasting | `let broadcast = broadcast::fake();` |
 | Feature flags | `feature::fake(features::new_api, true);` (pins the flag, no handle) |
 | Processes | `let process = process::fake();` |
 
-Prefer faking notifications as a whole (`notification::fake()`) rather than faking individual delivery channels like SMS or Slack separately. For custom application services bound in the container, use `app.swap(MyService::fake())` or `app.swap_as(...)` before sending requests.
+Prefer faking notifications as a whole (`notification::fake()`) rather than faking individual delivery channels like SMS or Slack separately. For custom application services bound in the container, use `app.swap(MyService::fake())` or `app.swap_as(...)` before invoking commands or jobs.
 
 ## 4. Testing Jobs, Listeners, and Scheduled Code Directly
 
@@ -154,5 +116,5 @@ Use `app.travel(25.hours())`, `app.travel_to(...)`, `app.freeze_time()`, or `app
 
 ```sh
 cargo test
-cargo test users_can_create_a_post
+cargo test the_inspire_command_runs
 ```

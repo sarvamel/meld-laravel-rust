@@ -9,7 +9,7 @@ Consult the installed framework docs (locate via `node .agents/skills/writing-la
 
 ## Choosing the Right Primitive
 
-- Use a queued job (`src/jobs/`) for work that should run off the request thread with retries and durability (sending webhooks, processing uploads, generating exports).
+- Use a queued job (`src/jobs/`) for work that should run off the calling thread with retries and durability (processing imports, generating exports).
 - Use a workflow (`src/workflows/`) for long-running multi-step processes that span hours or days, sleep between steps, or pause waiting for external callbacks/webhooks.
 - Use events (`src/events/`) and `#[listener]` functions (`src/listeners/`) to decouple side effects from a primary action (e.g., `OrderPlaced` triggering receipt email and audit logging).
 - Use `laravel::task` (`tasks.md`) for lightweight in-process concurrency that does not need crash durability or retries.
