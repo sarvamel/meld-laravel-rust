@@ -2,18 +2,20 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.svg">
-    <img src="assets/logo-lockup.svg" alt="Meld" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-meld-laravel-dark.svg">
+    <img src="assets/logo-meld-laravel.svg" alt="Meld — Laravel for Rust" width="520">
   </picture>
 </p>
-
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel"></a></p>
 
 Meld is a Laravel for Rust application template for console and worker workloads. It is a fork of
 the `laravel/rust` skeleton with the web specialization removed: no HTTP routes, no Inertia or
 frontend build, no session auth, and no server entry point. What remains is the application
 foundation for command-line programs: configuration, database migrations and models, cache, queues,
 events and listeners, scheduled tasks, and console commands.
+
+Think of Meld as Laravel after someone melted it down and let some of it spill. The web parts ran
+off first. What stayed in the pot works without a browser: commands, queues, schedules, events,
+and jobs. If you came here to build a website, put the pot back and use Laravel itself.
 
 The binary always requires an explicit command. Running it without a command, or with `serve`,
 exits with an error instead of starting an HTTP server.
